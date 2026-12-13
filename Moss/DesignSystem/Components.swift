@@ -67,8 +67,8 @@ struct TagPill: View {
     }
 }
 
-/// Placeholder body for tabs that are not designed yet.
-struct ComingSoonView: View {
+/// Centered message for a screen or section with nothing to show yet.
+struct EmptyStateView: View {
     let title: String
     let systemImage: String
     let message: String
@@ -80,14 +80,80 @@ struct ComingSoonView: View {
                 .foregroundStyle(Color.mossInk)
                 .frame(width: 76, height: 76)
                 .background(Circle().fill(Color.mossLime.opacity(0.45)))
-            Text(title).font(.title3.weight(.semibold))
+            Text(title)
+                .font(.title3.weight(.semibold))
+                .foregroundStyle(Color.mossInk)
             Text(message)
                 .font(.subheadline)
                 .foregroundStyle(Color.mossMuted)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 40)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color.mossPaper)
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 60)
+    }
+}
+
+/// Small line and large title at the top of each tab.
+struct ScreenHeader: View {
+    let eyebrow: String
+    let title: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(eyebrow)
+                .font(.subheadline)
+                .foregroundStyle(Color.mossMuted)
+            Text(title)
+                .font(.system(size: 27, weight: .semibold))
+                .foregroundStyle(Color.mossInk)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// White card with a hairline outline.
+private struct MossCard: ViewModifier {
+    let cornerRadius: CGFloat
+
+    func body(content: Content) -> some View {
+        content
+            .background(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous).fill(.white))
+            .overlay(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous).stroke(Color.mossHairline, lineWidth: 1))
+    }
+}
+
+extension View {
+    func mossCard(cornerRadius: CGFloat = 20) -> some View {
+        modifier(MossCard(cornerRadius: cornerRadius))
+    }
+
+    /// Keeps content a comfortable width, centered, on large screens.
+    func readableWidth() -> some View {
+        frame(maxWidth: 640).frame(maxWidth: .infinity)
+    }
+}
+
+/// Pill that filters or switches content.
+struct FilterChip: View {
+    let title: String
+    let isSelected: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text(title)
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(Color.mossInk)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 10)
+                .background(Capsule().fill(isSelected ? Color.mossLime : .white))
+                .overlay(Capsule().stroke(isSelected ? .clear : Color.mossHairline, lineWidth: 1))
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }

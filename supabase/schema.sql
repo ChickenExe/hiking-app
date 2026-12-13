@@ -24,6 +24,9 @@ create table if not exists public.trails (
   updated_at            timestamptz not null default now()
 );
 
+-- Null where there is no elevation data.
+alter table public.trails alter column elevation_gain_meters drop not null;
+
 alter table public.trails enable row level security;
 
 drop policy if exists "Trails are public" on public.trails;
@@ -48,6 +51,8 @@ create table if not exists public.walks (
   is_completed          boolean not null default false,
   updated_at            timestamptz not null default now()
 );
+
+alter table public.walks add column if not exists notes text not null default '';
 
 create index if not exists walks_user_started_idx on public.walks (user_id, started_at desc);
 
@@ -94,3 +99,7 @@ create policy "Users upload their own walk photos" on storage.objects
 drop policy if exists "Users update their own walk photos" on storage.objects;
 create policy "Users update their own walk photos" on storage.objects
   for update using (bucket_id = 'walk-photos' and (storage.foldername(name))[1] = auth.uid()::text);
+
+drop policy if exists "Users delete their own walk photos" on storage.objects;
+create policy "Users delete their own walk photos" on storage.objects
+  for delete using (bucket_id = 'walk-photos' and (storage.foldername(name))[1] = auth.uid()::text);

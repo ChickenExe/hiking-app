@@ -6,9 +6,20 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXContainerItemProxy section */
+		4D0551000000000000000106 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 4D0551000000000000000009 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 4D0551000000000000000006;
+			remoteInfo = Moss;
+		};
+/* End PBXContainerItemProxy section */
+
 /* Begin PBXFileReference section */
 		4D0551000000000000000001 /* Moss.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Moss.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		4D0551000000000000000011 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		4D0551000000000000000101 /* MossTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = MossTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -17,10 +28,22 @@
 			path = Moss;
 			sourceTree = "<group>";
 		};
+		4D0551000000000000000102 /* MossTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = MossTests;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
 		4D0551000000000000000003 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4D0551000000000000000103 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -34,6 +57,7 @@
 			isa = PBXGroup;
 			children = (
 				4D0551000000000000000002 /* Moss */,
+				4D0551000000000000000102 /* MossTests */,
 				4D0551000000000000000010 /* Config */,
 				4D0551000000000000000005 /* Products */,
 			);
@@ -43,6 +67,7 @@
 			isa = PBXGroup;
 			children = (
 				4D0551000000000000000001 /* Moss.app */,
+				4D0551000000000000000101 /* MossTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -80,6 +105,29 @@
 			productReference = 4D0551000000000000000001 /* Moss.app */;
 			productType = "com.apple.product-type.application";
 		};
+		4D0551000000000000000108 /* MossTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 4D0551000000000000000109 /* Build configuration list for PBXNativeTarget "MossTests" */;
+			buildPhases = (
+				4D0551000000000000000105 /* Sources */,
+				4D0551000000000000000103 /* Frameworks */,
+				4D0551000000000000000104 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				4D0551000000000000000107 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				4D0551000000000000000102 /* MossTests */,
+			);
+			name = MossTests;
+			packageProductDependencies = (
+			);
+			productName = MossTests;
+			productReference = 4D0551000000000000000101 /* MossTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -90,6 +138,10 @@
 				LastSwiftUpdateCheck = 1600;
 				LastUpgradeCheck = 1600;
 				TargetAttributes = {
+					4D0551000000000000000108 = {
+						CreatedOnToolsVersion = 16.0;
+						TestTargetID = 4D0551000000000000000006;
+					};
 					4D0551000000000000000006 = {
 						CreatedOnToolsVersion = 16.0;
 					};
@@ -110,12 +162,20 @@
 			projectRoot = "";
 			targets = (
 				4D0551000000000000000006 /* Moss */,
+				4D0551000000000000000108 /* MossTests */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
 		4D0551000000000000000008 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4D0551000000000000000104 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -132,7 +192,22 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		4D0551000000000000000105 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		4D0551000000000000000107 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 4D0551000000000000000006 /* Moss */;
+			targetProxy = 4D0551000000000000000106 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		4D055100000000000000000A /* Debug */ = {
@@ -142,7 +217,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = 8D7CJW9ZB9;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Config/Info.plist;
@@ -161,7 +236,7 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 0.1;
-				PRODUCT_BUNDLE_IDENTIFIER = app.moss.hiking;
+				PRODUCT_BUNDLE_IDENTIFIER = com.developink.moss;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
@@ -179,7 +254,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = 8D7CJW9ZB9;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Config/Info.plist;
@@ -198,7 +273,7 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 0.1;
-				PRODUCT_BUNDLE_IDENTIFIER = app.moss.hiking;
+				PRODUCT_BUNDLE_IDENTIFIER = com.developink.moss;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
@@ -326,6 +401,36 @@
 			};
 			name = Release;
 		};
+		4D0551000000000000000110 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.developink.moss.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Moss.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Moss";
+			};
+			name = Debug;
+		};
+		4D0551000000000000000111 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.developink.moss.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Moss.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Moss";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -343,6 +448,15 @@
 			buildConfigurations = (
 				4D055100000000000000000D /* Debug */,
 				4D055100000000000000000E /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		4D0551000000000000000109 /* Build configuration list for PBXNativeTarget "MossTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4D0551000000000000000110 /* Debug */,
+				4D0551000000000000000111 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

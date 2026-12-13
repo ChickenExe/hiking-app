@@ -1,3 +1,4 @@
+import CoreLocation
 import SwiftData
 import SwiftUI
 
@@ -9,6 +10,7 @@ struct ExploreView: View {
     private var unfinishedWalks: [WalkRecord]
 
     @State private var path = NavigationPath()
+    @State private var showsReminder = false
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -33,7 +35,7 @@ struct ExploreView: View {
                             .foregroundStyle(Color.mossInk)
                     }
 
-                    if let featured = app.trails.featured {
+                    if let featured = app.trails.featured(near: app.location.lastLocation) {
                         FeaturedTrailCard(
                             trail: featured,
                             onOpen: { path.append(featured) },
@@ -45,6 +47,7 @@ struct ExploreView: View {
                 }
                 .padding(.horizontal, 20)
                 .padding(.bottom, 28)
+                .readableWidth()
             }
             .scrollIndicators(.hidden)
             .background(Color.mossPaper)
@@ -56,8 +59,10 @@ struct ExploreView: View {
             .navigationDestination(for: ExploreRoute.self) { route in
                 switch route {
                 case .allTrails: TrailListView()
+                case .findTrails: FindTrailsView()
                 }
             }
+            .sheet(isPresented: $showsReminder) { ReminderSheet() }
             .task { app.location.refreshCurrentLocation() }
         }
     }
@@ -70,14 +75,14 @@ struct ExploreView: View {
                 .foregroundStyle(Color.mossInk)
             Spacer()
             Button {
-                // Notifications arrive in a later iteration.
+                showsReminder = true
             } label: {
-                Image(systemName: "bell")
+                Image(systemName: AppSettings.shared.reminder.isOn ? "bell.badge" : "bell")
                     .font(.system(size: 18, weight: .regular))
                     .foregroundStyle(Color.mossInk)
                     .frame(width: 36, height: 36)
             }
-            .accessibilityLabel("Notifications")
+            .accessibilityLabel("Walk reminder")
             Button {
                 app.selectedTab = .profile
             } label: {
@@ -101,11 +106,13 @@ struct ExploreView: View {
                         .foregroundStyle(Color.mossMuted)
                 }
             }
-            ForEach(app.trails.nearby(from: app.location.lastLocation)) { trail in
+            NavigationLink(value: ExploreRoute.findTrails) { FindTrailsCard() }
+                .buttonStyle(PressableCardStyle())
+            ForEach(app.trails.nearby(from: app.location.lastLocation).prefix(8)) { trail in
                 Button {
                     path.append(trail)
                 } label: {
-                    TrailRow(trail: trail)
+                    TrailRow(trail: trail, walker: app.location.lastLocation)
                 }
                 .buttonStyle(PressableCardStyle())
             }
@@ -114,7 +121,7 @@ struct ExploreView: View {
 }
 
 enum ExploreRoute: Hashable {
-    case allTrails
+    case allTrails, findTrails
 }
 
 struct AvatarView: View {
@@ -166,8 +173,35 @@ struct FeaturedTrailCard: View {
     }
 }
 
+private struct FindTrailsCard: View {
+    var body: some View {
+        HStack(spacing: 14) {
+            Image(systemName: "map")
+                .font(.system(size: 18, weight: .semibold))
+                .foregroundStyle(Color.mossInk)
+                .frame(width: 46, height: 46)
+                .background(Circle().fill(Color.mossLime))
+            VStack(alignment: .leading, spacing: 3) {
+                Text("Find trails")
+                    .font(.headline)
+                    .foregroundStyle(Color.mossInk)
+                Text("Search near you or anywhere in the US")
+                    .font(.footnote)
+                    .foregroundStyle(Color.mossMuted)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(14)
+        .mossCard()
+        .contentShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .accessibilityElement(children: .combine)
+    }
+}
+
 struct TrailRow: View {
     let trail: Trail
+    /// Shows how far away the trail starts, when known.
+    var walker: CLLocation?
 
     var body: some View {
         HStack(spacing: 14) {
@@ -181,6 +215,12 @@ struct TrailRow: View {
                 Text(trail.shortMetaLine)
                     .font(.subheadline)
                     .foregroundStyle(Color.mossMuted)
+                if let walker, let start = trail.start {
+                    let here = Coordinate(lat: walker.coordinate.latitude, lon: walker.coordinate.longitude)
+                    Text("\(Format.distance(Geo.distance(here, start))) away")
+                        .font(.footnote)
+                        .foregroundStyle(Color.mossMuted)
+                }
             }
             Spacer()
             Image(systemName: "chevron.right")
@@ -200,6 +240,8 @@ private struct ResumeWalkCard: View {
     let onResume: () -> Void
     let onDiscard: () -> Void
 
+    @State private var confirmsDiscard = false
+
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 10) {
@@ -218,9 +260,15 @@ private struct ResumeWalkCard: View {
             HStack(spacing: 10) {
                 Button("Resume", action: onResume)
                     .buttonStyle(LimeCapsuleButtonStyle(fullWidth: true))
-                Button("Discard", role: .destructive, action: onDiscard)
+                Button("Discard", role: .destructive) { confirmsDiscard = true }
                     .font(.subheadline.weight(.semibold))
                     .padding(.horizontal, 18)
+                    .alert("Discard this walk?", isPresented: $confirmsDiscard) {
+                        Button("Discard", role: .destructive, action: onDiscard)
+                        Button("Cancel", role: .cancel) {}
+                    } message: {
+                        Text("The walk so far and its photos will be deleted.")
+                    }
             }
         }
         .padding(14)

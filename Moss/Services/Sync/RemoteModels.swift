@@ -11,7 +11,7 @@ struct RemoteTrail: Decodable {
     let region: String?
     let distanceMeters: Double
     let estimatedMinutes: Int
-    let elevationGainMeters: Double
+    let elevationGainMeters: Double?
     let difficulty: Difficulty
     let imageURL: String?
     let isFeatured: Bool
@@ -67,11 +67,12 @@ struct RemoteWalk: Encodable {
     let elevationGainMeters: Double
     let reachedWaypointIDs: [String]
     let track: [TrackPoint]
+    let notes: String
     let isCompleted: Bool
     let updatedAt: Date
 
     enum CodingKeys: String, CodingKey {
-        case id, track
+        case id, track, notes
         case trailID = "trail_id"
         case trailName = "trail_name"
         case startedAt = "started_at"
@@ -96,6 +97,7 @@ struct RemoteWalk: Encodable {
         try c.encode(elevationGainMeters, forKey: .elevationGainMeters)
         try c.encode(reachedWaypointIDs, forKey: .reachedWaypointIDs)
         try c.encode(track, forKey: .track)
+        try c.encode(notes, forKey: .notes)
         try c.encode(isCompleted, forKey: .isCompleted)
         try c.encode(updatedAt, forKey: .updatedAt)
     }

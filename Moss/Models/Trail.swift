@@ -50,7 +50,8 @@ struct Trail: Codable, Identifiable, Hashable, Sendable {
     var region: String?
     var distanceMeters: Double
     var estimatedMinutes: Int
-    var elevationGainMeters: Double
+    /// Nil when there is no elevation data for the area.
+    var elevationGainMeters: Double?
     var difficulty: Difficulty
     var imageName: String?
     var imageURL: String?
@@ -63,13 +64,31 @@ struct Trail: Codable, Identifiable, Hashable, Sendable {
     var orderedWaypoints: [Waypoint] { waypoints.sorted { $0.order < $1.order } }
     var start: Coordinate? { route.first }
 
+    /// Ends where it starts; otherwise the distance is one way.
+    var isLoop: Bool { TrailBuilder.isLoop(route) }
+
+    /// "Steep Ravine Trail is 2.5 km one way…" for trails nobody has written about.
+    @MainActor var displaySummary: String {
+        guard summary.isEmpty else { return summary }
+        let shape = isLoop ? "loop" : "one-way trail"
+        let climb = elevationGainMeters.map { " with \(Format.elevation($0)) of climbing" } ?? ""
+        return "A \(Format.distance(distanceMeters)) \(shape)\(climb)."
+    }
+
+    /// Whether the name, region or a discovery contains `search`. Empty matches all.
+    func matches(_ search: String) -> Bool {
+        let term = search.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !term.isEmpty else { return true }
+        return ([name, region ?? ""] + waypoints.map(\.title)).contains { $0.localizedStandardContains(term) }
+    }
+
     /// "42 min · 2.8 km · Easy"
-    var metaLine: String {
+    @MainActor var metaLine: String {
         "\(Format.minutes(estimatedMinutes)) · \(Format.distance(distanceMeters)) · \(difficulty.label)"
     }
 
     /// "2.8 km · 42 min"
-    var shortMetaLine: String {
+    @MainActor var shortMetaLine: String {
         "\(Format.distance(distanceMeters)) · \(Format.minutes(estimatedMinutes))"
     }
 }

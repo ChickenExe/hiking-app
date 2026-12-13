@@ -1,4 +1,3 @@
-import MapKit
 import SwiftUI
 
 /// Presented full screen for the whole walk: the map while walking, then the
@@ -27,21 +26,15 @@ struct ActiveWalkView: View {
     @Environment(AppModel.self) private var app
     let session: WalkSession
 
-    @State private var camera: MapCameraPosition
-    @State private var isFollowing = true
+    @State private var camera: TrailCamera = .follow
     @State private var showEndDialog = false
     @State private var showCamera = false
     @State private var toastWaypoint: Waypoint?
     @State private var photoError: String?
 
-    init(session: WalkSession) {
-        self.session = session
-        _camera = State(initialValue: WalkMapView.overview(for: session))
-    }
-
     var body: some View {
         ZStack(alignment: .top) {
-            WalkMapView(session: session, camera: $camera, isFollowing: $isFollowing)
+            WalkMapView(session: session, camera: $camera)
                 .ignoresSafeArea()
 
             LinearGradient(colors: [.black.opacity(0.5), .clear], startPoint: .top, endPoint: .bottom)
@@ -123,9 +116,12 @@ struct ActiveWalkView: View {
                     session.togglePause()
                 }
                 Button("Show whole route", systemImage: "map") {
-                    isFollowing = false
-                    withAnimation(.easeInOut) { camera = WalkMapView.overview(for: session) }
+                    camera = .overview
                 }
+                Picker("Map", selection: Binding(get: { AppSettings.shared.mapLayer }, set: { AppSettings.shared.mapLayer = $0 })) {
+                    ForEach(MapLayer.allCases) { Text($0.label).tag($0) }
+                }
+                .pickerStyle(.menu)
                 Toggle(isOn: Binding(get: { session.isSimulating }, set: { session.setSimulating($0) })) {
                     Label("Simulate walk", systemImage: "figure.walk.motion")
                 }
@@ -144,12 +140,11 @@ struct ActiveWalkView: View {
 
     @ViewBuilder
     private var mapButtons: some View {
-        if !isFollowing && session.currentLocation != nil {
+        if camera != .follow && session.currentLocation != nil {
             HStack {
                 Spacer()
                 Button {
-                    isFollowing = true
-                    withAnimation(.easeInOut) { camera = WalkMapView.followCamera(for: session) }
+                    camera = .follow
                 } label: {
                     CircleIcon(systemName: "location.fill", size: 46)
                 }

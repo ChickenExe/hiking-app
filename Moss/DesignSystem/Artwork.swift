@@ -79,11 +79,7 @@ struct LocalPhotoView: View {
             }
             .clipped()
             .task(id: fileName) {
-                let url = PhotoStore.url(for: fileName)
-                let size = CGSize(width: maxPixelSize, height: maxPixelSize)
-                image = await Task.detached(priority: .userInitiated) {
-                    UIImage(contentsOfFile: url.path)?.preparingThumbnail(of: size)
-                }.value
+                image = await PhotoStore.load(fileName, maxPixelSize: maxPixelSize)
             }
     }
 }

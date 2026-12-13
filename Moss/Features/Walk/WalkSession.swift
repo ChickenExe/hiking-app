@@ -19,17 +19,15 @@ final class WalkSession: Identifiable {
     }
 
     let id = UUID()
-    let trail: Trail
-    let geometry: RouteGeometry
+    /// The trail in the direction it's being walked.
+    private(set) var trail: Trail
+    private(set) var geometry: RouteGeometry
+    private(set) var waypoints: [Waypoint]
     let record: WalkRecord
-    let waypoints: [Waypoint]
-    let routeCoordinates: [CLLocationCoordinate2D]
     let startedAt: Date
 
     private(set) var phase: Phase = .walking
     private(set) var currentLocation: CLLocation?
-    /// Increments on every accepted location, for views that follow the user.
-    private(set) var locationTick = 0
     private(set) var progressMeters: Double
     private(set) var distanceFromRoute: Double?
     private(set) var hasJoinedRoute: Bool
@@ -42,6 +40,8 @@ final class WalkSession: Identifiable {
 
     /// Within this distance (meters) of a discovery it counts as reached.
     static let waypointRadius = 30.0
+    /// A photo taken within this distance (meters) of a discovery belongs to it.
+    static let photoRadius = 75.0
     /// Farther than this from the route (meters) is off route.
     static let offRouteThreshold = 50.0
 
@@ -55,17 +55,19 @@ final class WalkSession: Identifiable {
     @ObservationIgnored private var lastSavedAt = Date.distantPast
 
     init(trail: Trail, context: ModelContext, location: LocationManager, resuming existing: WalkRecord? = nil) {
+        let trail = existing?.isReversed == true ? TrailBuilder.reversed(trail) : trail
         self.trail = trail
         self.context = context
         self.location = location
         self.geometry = RouteGeometry(points: trail.route)
         self.waypoints = trail.orderedWaypoints
-        self.routeCoordinates = trail.route.map { CLLocationCoordinate2D(latitude: $0.lat, longitude: $0.lon) }
 
         if let existing {
             record = existing
             startedAt = existing.startedAt
-            pausedSeconds = existing.pausedSeconds
+            // Everything since the walk started that wasn't walking counts as paused,
+            // including the time it spent saved for later or the app wasn't running.
+            pausedSeconds = max(0, Date().timeIntervalSince(existing.startedAt) - existing.durationSeconds)
             var restored = TrackAccumulator(points: existing.track, distance: existing.distanceMeters, elevationGain: existing.elevationGainMeters)
             // Don't count the gap between the last saved fix and the first new one.
             restored.breakSegment()
@@ -114,10 +116,6 @@ final class WalkSession: Identifiable {
         return location.heading
     }
 
-    var trackCoordinates: [CLLocationCoordinate2D] {
-        accumulator.points.map { CLLocationCoordinate2D(latitude: $0.lat, longitude: $0.lon) }
-    }
-
     private var currentCoordinate: Coordinate? {
         currentLocation.map { Coordinate(lat: $0.coordinate.latitude, lon: $0.coordinate.longitude) }
     }
@@ -150,8 +148,11 @@ final class WalkSession: Identifiable {
         if hasReachedEnd {
             return Status(text: "Trail end reached", tone: .success)
         }
-        if !hasJoinedRoute, let start = trail.start, (distanceFromRoute ?? .infinity) > Self.offRouteThreshold {
-            return Status(text: "Head to the trailhead · \(Format.distance(Geo.distance(here, start)))", tone: .warning)
+        if !hasJoinedRoute, (distanceFromRoute ?? .infinity) > Self.offRouteThreshold {
+            // A one-way trail can be started from either end.
+            let ends = [trail.route.first, trail.isLoop ? nil : trail.route.last].compactMap { $0 }
+            let distance = ends.map { Geo.distance(here, $0) }.min() ?? 0
+            return Status(text: "Head to the trailhead · \(Format.distance(distance))", tone: .warning)
         }
         if isOffRoute, let off = distanceFromRoute {
             return Status(text: "Off route · \(Format.distance(off)) from trail", tone: .warning)
@@ -223,14 +224,20 @@ final class WalkSession: Identifiable {
 
     // MARK: Photos
 
-    /// Saves a photo to the walk. Taken near the next discovery, it counts as found.
+    /// Saves a photo to the walk, linked to the closest discovery within range. A
+    /// discovery photographed before it was reached counts as found.
     func addPhoto(_ image: UIImage) throws {
         guard !isDiscarded else { return }
         let fileName = try PhotoStore.save(image)
         var waypointID: String?
-        if let next = nextWaypoint, let distance = distanceToNextWaypoint, distance <= 75 {
-            waypointID = next.id
-            markReached(next)
+        if let here = currentCoordinate {
+            let closest = waypoints
+                .map { (waypoint: $0, distance: Geo.distance(here, $0.coordinate)) }
+                .min { $0.distance < $1.distance }
+            if let closest, closest.distance <= Self.photoRadius {
+                waypointID = closest.waypoint.id
+                markReached(closest.waypoint)
+            }
         }
         let photo = WalkPhoto(
             fileName: fileName,
@@ -270,14 +277,18 @@ final class WalkSession: Identifiable {
     private func ingest(_ fix: CLLocation) {
         guard phase == .walking, !isDiscarded else { return }
         currentLocation = fix
-        locationTick += 1
         let here = Coordinate(lat: fix.coordinate.latitude, lon: fix.coordinate.longitude)
 
         if let projection = geometry.project(here, near: hasJoinedRoute ? progressMeters : 0) {
             distanceFromRoute = projection.distanceFromRoute
             if projection.distanceFromRoute <= Self.offRouteThreshold, fix.horizontalAccuracy <= 50 {
+                var progress = projection.progress
+                if !hasJoinedRoute, !trail.isLoop, progress > geometry.length * 0.75 {
+                    progress = geometry.length - progress
+                    reverseDirection()
+                }
                 hasJoinedRoute = true
-                if !isPaused { progressMeters = projection.progress }
+                if !isPaused { progressMeters = progress }
             }
         }
 
@@ -299,6 +310,14 @@ final class WalkSession: Identifiable {
         }
 
         save(force: false)
+    }
+
+    /// The walker is starting from the trail's far end: measure progress from there.
+    private func reverseDirection() {
+        trail = TrailBuilder.reversed(trail)
+        geometry = RouteGeometry(points: trail.route)
+        waypoints = trail.orderedWaypoints
+        record.isReversed.toggle()
     }
 
     private func markReached(_ waypoint: Waypoint) {

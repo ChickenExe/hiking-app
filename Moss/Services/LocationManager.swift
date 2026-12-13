@@ -51,6 +51,16 @@ final class LocationManager: NSObject, CLLocationManagerDelegate {
         manager.requestLocation()
     }
 
+    /// Where the phone is now, or nil if that can't be found within a few seconds.
+    func currentLocation() async -> CLLocation? {
+        refreshCurrentLocation()
+        for _ in 0..<40 {
+            if let lastLocation, lastLocation.timestamp.timeIntervalSinceNow > -300 { return lastLocation }
+            do { try await Task.sleep(for: .milliseconds(250)) } catch { return nil }
+        }
+        return lastLocation
+    }
+
     /// Continuous high-accuracy tracking, including while the app is in the background.
     func startTracking() {
         guard isAuthorized else { return }

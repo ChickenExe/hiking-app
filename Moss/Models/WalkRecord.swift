@@ -18,8 +18,12 @@ final class WalkRecord {
     var elevationGainMeters: Double = 0
     /// Furthest point reached along the trail's route, in meters.
     var routeProgressMeters: Double = 0
+    /// Walked from the trail's far end, so progress is measured from there.
+    var isReversed: Bool = false
     @Attribute(.externalStorage) var trackData: Data?
     var reachedWaypointIDs: [String] = []
+    /// The walker's own words about the walk, written in the journal.
+    var notes: String = ""
     var isCompleted: Bool = false
     var needsSync: Bool = true
     var updatedAt: Date
@@ -50,8 +54,11 @@ final class WalkRecord {
         photos.sorted { $0.takenAt < $1.takenAt }
     }
 
-    /// Deletes the record and its photo files.
+    /// Deletes the record and its photo files, and queues the same on the backend.
     func deleteWithPhotos(in context: ModelContext) {
+        if isCompleted {
+            PendingDeletions.add(.init(walkID: id, photoPaths: photos.compactMap(\.remotePath)))
+        }
         for photo in photos { PhotoStore.delete(fileName: photo.fileName) }
         context.delete(self)
         try? context.save()

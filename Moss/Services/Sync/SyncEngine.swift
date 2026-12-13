@@ -90,6 +90,7 @@ final class SyncEngine {
         do {
             try await pushWalks(client)
             try await pushPhotos(client)
+            try await pushDeletions(client)
         } catch {
             failure = error.localizedDescription
         }
@@ -132,12 +133,16 @@ final class SyncEngine {
                 elevationGainMeters: walk.elevationGainMeters,
                 reachedWaypointIDs: walk.reachedWaypointIDs,
                 track: walk.track,
+                notes: walk.notes,
                 isCompleted: walk.isCompleted,
                 updatedAt: walk.updatedAt
             )
         }
         try await client.upsert("walks", rows: rows)
-        for walk in pending { walk.needsSync = false }
+        // A walk can be deleted or edited while the upload is in flight.
+        for (walk, row) in zip(pending, rows) where walk.modelContext != nil && walk.updatedAt == row.updatedAt {
+            walk.needsSync = false
+        }
         try context.save()
     }
 
@@ -151,14 +156,13 @@ final class SyncEngine {
 
         for photo in pending {
             // The walk row must exist first (foreign key).
-            guard let walk = photo.walk, walk.isCompleted, !walk.needsSync else { continue }
+            guard photo.modelContext != nil, let walk = photo.walk, walk.isCompleted, !walk.needsSync else { continue }
             guard let data = try? Data(contentsOf: PhotoStore.url(for: photo.fileName)) else {
                 photo.needsUpload = false // File is gone; nothing to upload.
                 continue
             }
             let path = "\(userID)/\(walk.id.uuidString.lowercased())/\(photo.id.uuidString.lowercased()).jpg"
-            try await client.upload(bucket: Self.photoBucket, path: path, data: data, contentType: "image/jpeg")
-            try await client.upsert("walk_photos", rows: [RemoteWalkPhoto(
+            let row = RemoteWalkPhoto(
                 id: photo.id,
                 walkID: walk.id,
                 waypointID: photo.waypointID,
@@ -166,10 +170,26 @@ final class SyncEngine {
                 takenAt: photo.takenAt,
                 latitude: photo.latitude,
                 longitude: photo.longitude
-            )])
+            )
+            try await client.upload(bucket: Self.photoBucket, path: path, data: data, contentType: "image/jpeg")
+            try await client.upsert("walk_photos", rows: [row])
+            guard photo.modelContext != nil else {
+                // Deleted during the upload, after its path could be queued.
+                try await client.removeFiles(bucket: Self.photoBucket, paths: [path])
+                continue
+            }
             photo.remotePath = path
             photo.needsUpload = false
             try context.save()
+        }
+    }
+
+    private func pushDeletions(_ client: SupabaseClient) async throws {
+        for entry in PendingDeletions.all {
+            try await client.removeFiles(bucket: Self.photoBucket, paths: entry.photoPaths)
+            // Photo rows go with the walk (on delete cascade).
+            try await client.delete("walks", id: entry.walkID)
+            PendingDeletions.remove(entry.walkID)
         }
     }
 }

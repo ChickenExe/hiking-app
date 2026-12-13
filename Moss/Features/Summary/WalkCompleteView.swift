@@ -8,6 +8,7 @@ struct WalkCompleteView: View {
     let session: WalkSession
 
     @State private var highlight: WalkHighlight = .newTrail
+    @State private var showsAllDiscoveries = false
 
     private var record: WalkRecord { session.record }
     private var trail: Trail { session.trail }
@@ -29,6 +30,7 @@ struct WalkCompleteView: View {
                 }
                 .padding(.horizontal, 20)
                 .padding(.bottom, 12)
+                .readableWidth()
             }
             .scrollIndicators(.hidden)
         }
@@ -121,12 +123,18 @@ struct WalkCompleteView: View {
                     .foregroundStyle(.white.opacity(0.6))
             } else {
                 LazyVGrid(columns: columns, spacing: 10) {
-                    let visible = items.count > 4 ? Array(items.prefix(3)) : items
+                    let visible = items.count > 4 && !showsAllDiscoveries ? Array(items.prefix(3)) : items
                     ForEach(visible) { item in
                         DiscoveryTile(item: item)
                     }
-                    if items.count > 4 {
-                        MoreTile(count: items.count - 3)
+                    if items.count > 4 && !showsAllDiscoveries {
+                        Button {
+                            withAnimation { showsAllDiscoveries = true }
+                        } label: {
+                            MoreTile(count: items.count - 3)
+                        }
+                        .buttonStyle(PressableCardStyle())
+                        .accessibilityLabel("Show \(items.count - 3) more discoveries")
                     }
                 }
             }
@@ -199,10 +207,11 @@ struct WalkCompleteView: View {
 
 // MARK: - Pieces
 
-private struct StatCell: View {
+struct StatCell: View {
     let value: String
     let unit: String
     let label: String
+    var foreground: Color = .white
 
     var body: some View {
         VStack(spacing: 4) {
@@ -213,12 +222,12 @@ private struct StatCell: View {
                 Text(unit)
                     .font(.subheadline.weight(.medium))
             }
-            .foregroundStyle(.white)
+            .foregroundStyle(foreground)
             .lineLimit(1)
-            .minimumScaleFactor(0.7)
+            .minimumScaleFactor(0.6)
             Text(label)
                 .font(.caption)
-                .foregroundStyle(.white.opacity(0.6))
+                .foregroundStyle(foreground.opacity(0.6))
         }
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .combine)

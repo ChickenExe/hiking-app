@@ -122,6 +122,25 @@ actor SupabaseClient {
         _ = try await send(request, authenticated: true)
     }
 
+    /// Deletes a row by primary key. Deleting a row that isn't there succeeds.
+    func delete(_ table: String, id: UUID) async throws {
+        var components = URLComponents(url: endpoint("rest/v1/\(table)"), resolvingAgainstBaseURL: false)!
+        components.queryItems = [URLQueryItem(name: "id", value: "eq.\(id.uuidString.lowercased())")]
+        var request = URLRequest(url: components.url!)
+        request.httpMethod = "DELETE"
+        _ = try await send(request, authenticated: true)
+    }
+
+    /// Removes files from a Storage bucket.
+    func removeFiles(bucket: String, paths: [String]) async throws {
+        guard !paths.isEmpty else { return }
+        var request = URLRequest(url: endpoint("storage/v1/object/\(bucket)"))
+        request.httpMethod = "DELETE"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try JSONEncoder().encode(["prefixes": paths])
+        _ = try await send(request, authenticated: true)
+    }
+
     /// Uploads (or replaces) a file in a Storage bucket.
     func upload(bucket: String, path: String, data: Data, contentType: String) async throws {
         var request = URLRequest(url: endpoint("storage/v1/object/\(bucket)/\(path)"))
