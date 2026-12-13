@@ -149,6 +149,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = MOSS;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.healthcare-fitness";
 				INFOPLIST_KEY_NSCameraUsageDescription = "MOSS uses the camera to photograph discoveries along your walk.";
+				INFOPLIST_KEY_NSLocationAlwaysAndWhenInUseUsageDescription = "MOSS uses your location to guide you along the trail and record your walk, even without signal.";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "MOSS uses your location to guide you along the trail and record your walk, even without signal.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
@@ -185,6 +186,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = MOSS;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.healthcare-fitness";
 				INFOPLIST_KEY_NSCameraUsageDescription = "MOSS uses the camera to photograph discoveries along your walk.";
+				INFOPLIST_KEY_NSLocationAlwaysAndWhenInUseUsageDescription = "MOSS uses your location to guide you along the trail and record your walk, even without signal.";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "MOSS uses your location to guide you along the trail and record your walk, even without signal.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;

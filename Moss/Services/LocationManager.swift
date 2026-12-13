@@ -36,6 +36,9 @@ final class LocationManager: NSObject, CLLocationManagerDelegate {
     /// Asks for When In Use access if it has not been decided yet, and returns the result.
     func requestAuthorization() async -> CLAuthorizationStatus {
         guard authorization == .notDetermined else { return authorization }
+        // A second request while the prompt is showing (double tap) must not leak the first.
+        authorizationContinuation?.resume(returning: .notDetermined)
+        authorizationContinuation = nil
         return await withCheckedContinuation { continuation in
             authorizationContinuation = continuation
             manager.requestWhenInUseAuthorization()

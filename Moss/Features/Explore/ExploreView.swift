@@ -16,7 +16,7 @@ struct ExploreView: View {
                 VStack(alignment: .leading, spacing: 24) {
                     header
 
-                    if app.activeWalk == nil, let walk = unfinishedWalks.first, let trail = app.trails.trail(id: walk.trailID) {
+                    if app.activeWalk == nil, let walk = unfinishedWalks.first(where: { $0.modelContext != nil }), let trail = app.trails.trail(id: walk.trailID) {
                         ResumeWalkCard(
                             walk: walk,
                             onResume: { app.resumeWalk(walk, on: trail) },
