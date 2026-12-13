@@ -1,0 +1,10 @@
+# Xcode
+build/
+DerivedData/
+*.xcuserstate
+xcuserdata/
+*.xcscmblueprint
+.DS_Store
+
+# Local backend credentials (copy supabase/Supabase.example.plist here)
+Moss/Resources/Supabase.plist
